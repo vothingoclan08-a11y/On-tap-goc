@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trò Chơi Khởi Động: Thử Thách Khám Phá Góc</title>
+    <!-- Thư viện Tailwind CSS cho giao diện -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Thư viện MathJax để hiển thị công thức Toán học -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .option-btn { transition: all 0.2s ease; }
+        .correct-ans { background-color: #22c55e !important; color: white !important; border-color: #16a34a !important; }
+        .wrong-ans { background-color: #ef4444 !important; color: white !important; border-color: #dc2626 !important; }
+        .disabled { opacity: 0.7; pointer-events: none; }
+        #app-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f0fdf4 0%, #bbf7d0 100%); padding: 1rem; }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div class="glass-panel w-full max-w-3xl rounded-2xl p-6 md:p-10 relative overflow-hidden">
+        
+        <!-- MÀN HÌNH CHÀO MỪNG -->
+        <div id="start-screen" class="text-center py-10">
+            <div class="text-6xl mb-6">🎯</div>
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-800 mb-4">Khởi động: Thử Thách Khám Phá Góc</h1>
+            <p class="text-slate-600 text-lg mb-8 max-w-lg mx-auto">Kiểm tra lại những kiến thức nền tảng về góc trước khi bắt tay vào làm Phiếu học tập nhé!</p>
+            <button onclick="startGame()" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-8 rounded-full shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-1 text-lg">
+                Bắt đầu chơi ngay
+            </button>
+        </div>
+
+        <!-- MÀN HÌNH CÂU HỎI -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-6 border-b pb-4">
+                <span class="text-green-600 font-semibold text-lg" id="question-counter">Câu hỏi 1/10</span>
+                <div class="flex gap-4">
+                    <span class="bg-red-100 text-red-800 py-1 px-3 rounded-full font-bold flex items-center gap-1">
+                        ⏱️ <span id="timer-display">10:00</span>
+                    </span>
+                    <span class="bg-green-100 text-green-800 py-1 px-3 rounded-full font-bold">Điểm: <span id="score-display">0</span></span>
+                </div>
+            </div>
+            
+            <h2 id="question-text" class="text-xl md:text-2xl font-semibold text-slate-800 mb-6 leading-snug">
+                <!-- Nội dung câu hỏi sẽ chèn vào đây -->
+            </h2>
+
+            <div id="options-container" class="space-y-3 mb-8">
+                <!-- Các nút đáp án sẽ chèn vào đây -->
+            </div>
+
+            <!-- Khung giải thích (ẩn cho đến khi chọn đáp án) -->
+            <div id="explanation-box" class="hidden rounded-lg p-4 mb-6 text-slate-700 border-l-4">
+                <p id="explanation-text" class="font-medium"></p>
+            </div>
+
+            <div class="text-right">
+                <button id="next-btn" onclick="nextQuestion()" class="hidden bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
+                    Câu tiếp theo ➔
+                </button>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH KẾT QUẢ -->
+        <div id="result-screen" class="hidden text-center py-10">
+            <div id="result-icon" class="text-6xl mb-4">🏆</div>
+            <h2 id="result-title" class="text-3xl font-bold text-slate-800 mb-2">Hoàn thành xuất sắc!</h2>
+            <p class="text-slate-600 text-lg mb-6">Bạn đạt được <strong id="final-score" class="text-green-600 text-2xl"></strong> điểm trên tổng số <strong id="total-questions" class="text-slate-800 text-xl"></strong> câu hỏi.</p>
+            
+            <div class="w-full bg-slate-200 rounded-full h-4 mb-8 max-w-md mx-auto overflow-hidden">
+                <div id="progress-bar" class="bg-green-600 h-4 rounded-full transition-all duration-1000" style="width: 0%"></div>
+            </div>
+
+            <button onclick="restartGame()" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-8 rounded-full shadow-lg transition-colors">
+                🔄 Chơi lại từ đầu
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // Dữ liệu bộ câu hỏi
+    const questions = [
+        {
+            type: 'mc',
+            question: "Góc có đỉnh là \\(M\\), hai cạnh là \\(Mx\\) và \\(My\\) được gọi và viết kí hiệu chuẩn là gì?",
+            options: [
+                "Góc \\(xMy\\)",
+                "Góc \\(Mxy\\)",
+                "Góc \\(xyM\\)",
+                "Góc \\(yx\\)"
+            ],
+            correct: 0,
+            rationale: "Tên góc được gọi bằng 3 chữ cái, trong đó chữ cái chỉ đỉnh (ở đây là M) bắt buộc phải nằm ở chính giữa."
+        },
+        {
+            question: "Khẳng định nào sau đây là <strong>SAI</strong>?",
+            options: [
+                "Góc có số đo \\(105^\\circ\\) là góc nhọn.",
+                "Góc vuông là góc có số đo bằng \\(90^\\circ\\).",
+                "Góc tù lớn hơn góc vuông và nhỏ hơn góc bẹt.",
+                "Góc bẹt có hai cạnh là hai tia đối nhau."
+            ],
+            correct: 0,
+            rationale: "Khẳng định này sai vì góc lớn hơn \\(90^\\circ\\) và nhỏ hơn \\(180^\\circ\\) (như \\(105^\\circ\\)) phải gọi là góc tù."
+        },
+        {
+            question: "Từ điểm \\(O\\), ta vẽ 3 tia chung gốc là \\(Ox, Oy, Oz\\). Hỏi có tất cả bao nhiêu góc được tạo thành?",
+            options: [
+                "3 góc",
+                "2 góc",
+                "4 góc",
+                "6 góc"
+            ],
+            correct: 0,
+            rationale: "Có 3 góc được tạo thành, bao gồm: \\(\\widehat{xOy}, \\widehat{yOz}\\) và góc lớn \\(\\widehat{xOz}\\)."
+        },
+        {
+            question: "Góc có số đo \\(142^\\circ\\) thuộc loại góc nào dưới đây?",
+            options: [
+                "Góc tù",
+                "Góc nhọn",
+                "Góc vuông",
+                "Góc bẹt"
+            ],
+            correct: 0,
+            rationale: "Vì \\(142^\\circ\\) lớn hơn \\(90^\\circ\\) và nhỏ hơn \\(180^\\circ\\) nên nó là góc tù."
+        },
+        {
+            question: "Trong các góc có số đo sau: \\(15^\\circ, 89^\\circ, 90^\\circ, 180^\\circ\\). Góc nào là góc vuông?",
+            options: [
+                "\\(90^\\circ\\)",
+                "\\(89^\\circ\\)",
+                "\\(180^\\circ\\)",
+                "\\(15^\\circ\\)"
+            ],
+            correct: 0,
+            rationale: "Góc vuông có số đo chính xác và duy nhất bằng \\(90^\\circ\\). Góc \\(89^\\circ\\) vẫn là góc nhọn."
+        },
+        {
+            question: "Để đo góc \\(\\widehat{xOy}\\), ta phải đặt <strong>tâm của thước đo góc</strong> ở vị trí nào?",
+            options: [
+                "Trùng với đỉnh \\(O\\) của góc.",
+                "Nằm trên tia \\(Ox\\).",
+                "Nằm trên tia \\(Oy\\).",
+                "Trùng với vạch \\(0^\\circ\\) của thước."
+            ],
+            correct: 0,
+            rationale: "Nguyên tắc quan trọng nhất khi đo góc là tâm của thước luôn phải trùng khít với đỉnh của góc."
+        },
+        {
+            question: "Cho \\(\\widehat{aOb} = 65^\\circ\\) và \\(\\widehat{mIn} = 90^\\circ\\). So sánh hai góc này, ta có:",
+            options: [
+                "\\(\\widehat{aOb} < \\widehat{mIn}\\)",
+                "\\(\\widehat{aOb} > \\widehat{mIn}\\)",
+                "\\(\\widehat{aOb} = \\widehat{mIn}\\)",
+                "Không thể so sánh được"
+            ],
+            correct: 0,
+            rationale: "Vì \\(65^\\circ < 90^\\circ\\) nên \\(\\widehat{aOb}\\) nhỏ hơn \\(\\widehat{mIn}\\) (Góc nhọn luôn nhỏ hơn góc vuông)."
+        },
+        {
+            question: "Lúc 2 giờ đúng, kim giờ và kim phút của đồng hồ tạo thành một góc bằng bao nhiêu độ?",
+            options: [
+                "\\(60^\\circ\\)",
+                "\\(30^\\circ\\)",
+                "\\(90^\\circ\\)",
+                "\\(120^\\circ\\)"
+            ],
+            correct: 0,
+            rationale: "Khoảng cách giữa mỗi số trên đồng hồ (ví dụ từ 12h đến 1h) tương ứng với \\(30^\\circ\\). Lúc 2 giờ, khoảng cách là 2 số nên góc bằng \\(30^\\circ \\times 2 = 60^\\circ\\)."
+        },
+        {
+            question: "Quan sát một hình chữ nhật (ví dụ: mặt bàn, bìa cuốn sách), các góc ở 4 đỉnh của hình chữ nhật đều là loại góc gì?",
+            options: [
+                "Góc vuông",
+                "Góc nhọn",
+                "Góc tù",
+                "Góc bẹt"
+            ],
+            correct: 0,
+            rationale: "Hình chữ nhật có 4 đỉnh và tại mỗi đỉnh đều là một góc vuông (có số đo \\(90^\\circ\\))."
+        },
+        {
+            question: "Nếu tia \\(Oy\\) nằm giữa 2 tia \\(Ox\\) và \\(Oz\\). Biết \\(\\widehat{xOy} = 40^\\circ\\) và \\(\\widehat{yOz} = 50^\\circ\\). Tính \\(\\widehat{xOz}\\)?",
+            options: [
+                "\\(\\widehat{xOz} = 90^\\circ\\)",
+                "\\(\\widehat{xOz} = 10^\\circ\\)",
+                "\\(\\widehat{xOz} = 180^\\circ\\)",
+                "\\(\\widehat{xOz} = 100^\\circ\\)"
+            ],
+            correct: 0,
+            rationale: "Vì tia \\(Oy\\) nằm giữa nên ta có phép cộng góc: \\(\\widehat{xOz} = \\widehat{xOy} + \\widehat{yOz} = 40^\\circ + 50^\\circ = 90^\\circ\\)."
+        },
+        // --- CÁC CÂU HỎI ĐIỀN KHUYẾT MỚI THÊM ---
+        {
+            type: 'fill',
+            question: "Góc có số đo \\(90^\\circ\\) được gọi là góc ________.",
+            correctAnswers: ["vuông", "vuong", "góc vuông", "goc vuong"],
+            rationale: "Góc vuông luôn có số đo chính xác bằng \\(90^\\circ\\)."
+        },
+        {
+            type: 'fill',
+            question: "Góc bẹt có số đo bằng ________ độ.",
+            correctAnswers: ["180", "180 độ", "180^\\circ"],
+            rationale: "Góc bẹt tạo thành một đường thẳng và có số đo lớn nhất là \\(180^\\circ\\)."
+        },
+        {
+            type: 'fill',
+            question: "Hình gồm hai tia chung gốc gọi là ________.",
+            correctAnswers: ["góc", "goc", "một góc", "mot goc"],
+            rationale: "Theo định nghĩa cơ bản nhất, góc là hình tạo bởi hai tia chung gốc."
+        }
+    ];
+
+    // Xáo trộn đáp án trong một mảng
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let currentOptionsMapping = []; // Lưu trữ thứ tự đáp án sau khi xáo trộn
+    let timeLeft = 600; // 10 phút = 600 giây
+    let timerInterval;
+
+    // Hàm gọi MathJax để render công thức
+    function renderMath() {
+        if (window.MathJax) {
+            MathJax.typesetPromise().catch((err) => console.log(err));
+        }
+    }
+
+    function startGame() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        currentQuestionIndex = 0;
+        score = 0;
+        timeLeft = 600;
+        updateScore();
+        updateTimerDisplay();
+        
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            updateTimerDisplay();
+            if (timeLeft <= 0) {
+                showResult(true); // Hết giờ
+            }
+        }, 1000);
+
+        loadQuestion();
+    }
+
+    function updateTimerDisplay() {
+        const m = Math.floor(timeLeft / 60);
+        const s = timeLeft % 60;
+        document.getElementById('timer-display').innerText = `${m}:${s.toString().padStart(2, '0')}`;
+    }
+
+    function loadQuestion() {
+        const q = questions[currentQuestionIndex];
+        
+        // Cập nhật thông tin câu hỏi
+        document.getElementById('question-counter').innerText = `Câu hỏi ${currentQuestionIndex + 1}/${questions.length}`;
+        document.getElementById('question-text').innerHTML = q.question;
+        
+        // Reset hiển thị giải thích & nút next
+        document.getElementById('explanation-box').classList.add('hidden');
+        document.getElementById('next-btn').classList.add('hidden');
+        
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+
+        if (!q.type || q.type === 'mc') {
+            // Xáo trộn đáp án
+            let optionsWithIndex = q.options.map((opt, index) => ({ text: opt, originalIndex: index }));
+            shuffleArray(optionsWithIndex);
+            currentOptionsMapping = optionsWithIndex.map(o => o.originalIndex);
+
+            // Render các nút đáp án
+            optionsWithIndex.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.innerHTML = opt.text;
+                btn.className = "option-btn w-full text-left bg-white border-2 border-slate-200 text-slate-700 font-medium py-3 px-5 rounded-xl hover:bg-slate-50 hover:border-green-400 focus:outline-none";
+                btn.onclick = () => selectAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        } else if (q.type === 'fill') {
+            const inputWrapper = document.createElement('div');
+            inputWrapper.className = "flex gap-3 flex-col sm:flex-row";
+            
+            const inputField = document.createElement('input');
+            inputField.type = "text";
+            inputField.id = "fill-input";
+            inputField.autocomplete = "off";
+            inputField.placeholder = "Nhập đáp án của bạn vào đây...";
+            inputField.className = "flex-1 border-2 border-slate-300 rounded-xl px-4 py-3 text-lg focus:outline-none focus:border-green-500";
+            inputField.onkeypress = (e) => { if (e.key === 'Enter') checkFillAnswer(); };
+            
+            const checkBtn = document.createElement('button');
+            checkBtn.innerText = "Kiểm tra";
+            checkBtn.className = "bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-xl transition-colors whitespace-nowrap";
+            checkBtn.onclick = checkFillAnswer;
+            checkBtn.id = "check-fill-btn";
+
+            inputWrapper.appendChild(inputField);
+            inputWrapper.appendChild(checkBtn);
+            optionsContainer.appendChild(inputWrapper);
+        }
+
+        // Kích hoạt MathJax
+        renderMath();
+    }
+
+    function selectAnswer(selectedIndex, btnElement) {
+        const q = questions[currentQuestionIndex];
+        const originalSelectedIndex = currentOptionsMapping[selectedIndex];
+        const isCorrect = (originalSelectedIndex === q.correct);
+
+        const expBox = document.getElementById('explanation-box');
+        const expText = document.getElementById('explanation-text');
+
+        if (isCorrect) {
+            // Khóa tất cả các nút khi chọn đúng
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach(btn => btn.classList.add('disabled'));
+            
+            btnElement.classList.add('correct-ans');
+            score += 10; // Đúng cộng 10 điểm
+            updateScore();
+
+            expBox.classList.remove('hidden', 'bg-red-50', 'border-red-400', 'text-red-800');
+            expBox.classList.add('bg-green-50', 'border-green-400', 'text-green-800');
+            expText.innerHTML = "✅ <strong>Chính xác! (+10 điểm)</strong> <br>" + q.rationale;
+            
+            showNextButton();
+        } else {
+            // Chỉ khóa nút đã chọn sai để người chơi chọn lại
+            btnElement.classList.add('disabled', 'wrong-ans');
+            score -= 5; // Sai trừ 5 điểm
+            updateScore();
+            
+            expBox.classList.remove('hidden', 'bg-green-50', 'border-green-400', 'text-green-800');
+            expBox.classList.add('bg-red-50', 'border-red-400', 'text-red-800');
+            expText.innerHTML = "❌ <strong>Sai rồi! Bị trừ 5 điểm.</strong> Hãy thử chọn đáp án khác nhé.";
+        }
+        renderMath();
+    }
+
+    function checkFillAnswer() {
+        const q = questions[currentQuestionIndex];
+        const inputField = document.getElementById('fill-input');
+        const checkBtn = document.getElementById('check-fill-btn');
+        const userAnswer = inputField.value.trim();
+        
+        if(!userAnswer) return;
+
+        const expBox = document.getElementById('explanation-box');
+        const expText = document.getElementById('explanation-text');
+
+        // Hàm chuẩn hóa chuỗi tiếng Việt (xóa dấu, chuyển chữ thường) để chấm điểm dễ hơn
+        const normalize = str => str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+
+        let isCorrect = false;
+        const normalizedUser = normalize(userAnswer);
+        for(let ans of q.correctAnswers) {
+            if (normalize(ans) === normalizedUser) {
+                isCorrect = true;
+                break;
+            }
+        }
+
+        if (isCorrect) {
+            inputField.classList.add('correct-ans', 'disabled');
+            checkBtn.classList.add('disabled');
+            score += 10;
+            updateScore();
+
+            expBox.classList.remove('hidden', 'bg-red-50', 'border-red-400', 'text-red-800');
+            expBox.classList.add('bg-green-50', 'border-green-400', 'text-green-800');
+            expText.innerHTML = "✅ <strong>Tuyệt vời! (+10 điểm)</strong> <br>" + q.rationale;
+            showNextButton();
+        } else {
+            score -= 5;
+            updateScore();
+            
+            inputField.classList.add('border-red-500');
+            
+            expBox.classList.remove('hidden', 'bg-green-50', 'border-green-400', 'text-green-800');
+            expBox.classList.add('bg-red-50', 'border-red-400', 'text-red-800');
+            expText.innerHTML = "❌ <strong>Sai rồi! Bị trừ 5 điểm.</strong> Hãy suy nghĩ và sửa lại đáp án nhé.";
+        }
+        renderMath();
+    }
+
+    function showNextButton() {
+        const nextBtn = document.getElementById('next-btn');
+        nextBtn.classList.remove('hidden');
+        if (currentQuestionIndex === questions.length - 1) {
+            nextBtn.innerText = "Xem kết quả 🏆";
+        } else {
+            nextBtn.innerText = "Câu tiếp theo ➔";
+        }
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function updateScore() {
+        document.getElementById('score-display').innerText = score;
+    }
+
+    function showResult(isTimeout = false) {
+        clearInterval(timerInterval);
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        
+        const titleText = isTimeout ? "Hết giờ mất rồi! ⏰" : "Hoàn thành xuất sắc!";
+        document.getElementById('result-title').innerText = titleText;
+        
+        document.getElementById('final-score').innerText = score;
+        document.getElementById('total-questions').innerText = questions.length;
+        
+        // Tính % dựa trên điểm tối đa (mỗi câu 10 điểm)
+        const maxScore = questions.length * 10;
+        let percentage = Math.max(0, (score / maxScore) * 100);
+        
+        // Tạo hiệu ứng thanh progress bar chạy
+        setTimeout(() => {
+            document.getElementById('progress-bar').style.width = percentage + '%';
+        }, 300);
+
+        const icon = document.getElementById('result-icon');
+        if (percentage >= 80) icon.innerText = "🏆";
+        else if (percentage >= 50) icon.innerText = "👍";
+        else icon.innerText = "💪";
+    }
+
+    function restartGame() {
+        document.getElementById('progress-bar').style.width = '0%';
+        document.getElementById('result-screen').classList.add('hidden');
+        startGame();
+    }
+</script>
+
+</body>
+</html>
